@@ -1,137 +1,165 @@
-# QuickBite — Food Delivery REST API
+# QuickBite — Full-Stack Food Delivery Application
 
-Vanilla HTML/CSS/JS frontend connected to a Node.js + Express + MongoDB backend.
+QuickBite is a full-stack food delivery web application that lets users explore restaurants, browse and filter food menus, manage their cart, and place orders online. It combines a responsive vanilla HTML/CSS/JS frontend with a Node.js, Express, and MongoDB REST API backend.
 
-## Project structure
+---
 
-```
+## Features
+
+- **User Authentication:** Email/password signup and signin using `bcryptjs` password hashing and JWT (`Authorization: Bearer <token>`).
+- **Restaurant & Menu Discovery:** Browse restaurants and filter menu items by food type (`veg` / `non-veg`), cuisine, category, price range, search query, or restaurant.
+- **Server-Side Cart Management:** Add, update (`increase` / `decrease` or explicit `quantity`), remove, and clear cart items with totals (`subtotal`, ₹40 delivery fee, `total`) computed on the server.
+- **Order Placement & Tracking:** Place orders from the signed-in user's cart with automatic first-order discount (`FIRST50` — ₹50 off on orders ≥ ₹50) and free delivery on subtotals ≥ ₹499, plus active order and order history endpoints.
+- **Database Seeding:** Pre-built seed script (`backend/seed.js`) to populate sample restaurants and menu items.
+
+---
+
+## Tech Stack
+
+- **Frontend:** HTML5, CSS3, Bootstrap 5, Bootstrap Icons, Vanilla JavaScript (`indev.html`, `style.css`, `script.js`)
+- **Backend:** Node.js, Express.js
+- **Database:** MongoDB with Mongoose ODM
+- **Auth & Security:** JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, `cors`, `dotenv`
+
+---
+
+## Project Structure
+
+```text
 QuickBite/
-├── indev.html          # existing frontend page
-├── style.css           # existing styles
-├── script.js           # frontend (now calls the API)
+├── indev.html                    # Main frontend UI
+├── style.css                     # Custom styles
+├── script.js                     # Frontend logic & API integration
+├── mango-milkshake-recipe.jpg    # Asset image
+├── .gitignore                    # Git ignore rules
+├── README.md                     # Project documentation
 └── backend/
-    ├── server.js
-    ├── seed.js
-    ├── .env
-    ├── config/db.js
+    ├── server.js                 # Express app & server entry point
+    ├── seed.js                   # Sample restaurant & menu seeder
+    ├── package.json              # Backend dependencies & scripts
+    ├── package-lock.json
+    ├── .env.example              # Environment variable template
+    ├── config/
+    │   └── db.js                 # MongoDB connection helper
     ├── models/
+    │   ├── User.js
+    │   ├── Restaurant.js
+    │   ├── MenuItem.js
+    │   ├── Cart.js
+    │   └── Order.js
     ├── controllers/
+    │   ├── authController.js
+    │   ├── restaurantController.js
+    │   ├── menuController.js
+    │   ├── cartController.js
+    │   └── orderController.js
     ├── routes/
-    └── middleware/errorHandler.js
+    │   ├── authRoutes.js
+    │   ├── restaurantRoutes.js
+    │   ├── menuRoutes.js
+    │   ├── cartRoutes.js
+    │   └── orderRoutes.js
+    └── middleware/
+        ├── auth.js               # JWT protect middleware
+        └── errorHandler.js       # Global 404 & error handlers
 ```
 
-## Setup
+---
 
-1. Install [Node.js](https://nodejs.org/) and [MongoDB](https://www.mongodb.com/try/download/community) (or use MongoDB Atlas).
-2. Start MongoDB locally, or put an Atlas URI in `backend/.env`.
-3. Install and seed:
+## Getting Started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) (v18+ recommended)
+- [MongoDB Community](https://www.mongodb.com/try/download/community) running locally, or a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster
+
+### 1. Clone & Install Dependencies
 
 ```bash
-cd backend
+git clone https://github.com/Tanushri2706/QuickBite.git
+cd QuickBite/backend
 npm install
 ```
 
-Copy `.env.example` to `.env` if needed, then set:
+### 2. Configure Environment Variables
 
-```
+Copy `backend/.env.example` to `backend/.env` and update the values as needed:
+
+```env
 PORT=5000
 MONGO_URI=mongodb://127.0.0.1:27017/quickbite
 JWT_SECRET=change_this_to_a_long_random_string
 CORS_ORIGIN=http://localhost:5500,http://127.0.0.1:5500,http://localhost:5000,http://127.0.0.1:5000
 ```
 
-Restaurants, menu, cart, and orders need a Bearer token. The home page hides food, prices, and restaurants until you sign in.
+> **Note:** Never commit `.env` with real credentials. It is excluded via `.gitignore`.
+
+### 3. Seed Sample Data
 
 ```bash
 npm run seed
+```
+
+### 4. Run the Application
+
+Development mode (with `nodemon`):
+
+```bash
 npm run dev
 ```
 
-Open **http://localhost:5000** — the existing UI is served from the API server.
-
-Production-style start (no auto-restart):
+Production mode:
 
 ```bash
 npm start
 ```
 
-## MongoDB options
-
-**Local:** install MongoDB Community, start the service, keep `MONGO_URI=mongodb://127.0.0.1:27017/quickbite`.
-
-**Atlas:** create a free cluster, allow your IP, create a database user, then:
-
-```
-MONGO_URI=mongodb+srv://USERNAME:PASSWORD@cluster0.xxxxx.mongodb.net/quickbite
-```
-
-Never commit real credentials. `.env` is gitignored.
+Open **http://localhost:5000** in your browser — the Express server serves both the REST API and the frontend UI (`indev.html`).
 
 ---
 
-## API list
+## API Reference
 
 Base URL: `http://localhost:5000`
 
-Health: `GET /api/health`
+### Health Check
 
-### Auth (email only)
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/api/health` | Public | Verify the API server is running |
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/auth/signup` | Create unique user |
-| POST | `/api/auth/signin` | Verify email + password |
-| GET | `/api/auth/me` | Current user (token required) |
+### Authentication
 
-```json
-{ "name": "Tanush", "email": "tanush@example.com", "password": "secret12" }
-```
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `POST` | `/api/auth/signup` | Public | Register a new user (`name`, `email`, `password`) |
+| `POST` | `/api/auth/signin` | Public | Sign in with `email` and `password` |
+| `GET` | `/api/auth/me` | Bearer Token | Get the currently signed-in user |
 
-```json
-{ "email": "tanush@example.com", "password": "secret12" }
-```
+### Restaurants
 
-Header: `Authorization: Bearer <token>`
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/api/restaurants` | Public | List all restaurants |
+| `GET` | `/api/restaurants/:id` | Public | Get a single restaurant by ID |
+| `POST` | `/api/restaurants` | Bearer Token | Create a restaurant |
+| `PUT` | `/api/restaurants/:id` | Bearer Token | Update a restaurant |
+| `DELETE` | `/api/restaurants/:id` | Bearer Token | Delete a restaurant |
 
-### Orders
+### Menu Items
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/orders` | Place order from the signed-in user's cart |
-| GET | `/api/orders/user/:userId` | Order history |
-| GET | `/api/orders/user/:userId/current` | Active order |
-| GET | `/api/orders/:id` | One order |
+| Method | Endpoint | Auth | Description |
+|--------|----------|------|-------------|
+| `GET` | `/api/menu` | Public | List or filter menu items |
+| `GET` | `/api/menu/:id` | Public | Get a single menu item |
+| `GET` | `/api/menu/restaurant/:restaurantId` | Public | Get menu items for a restaurant |
+| `POST` | `/api/menu` | Bearer Token | Create a menu item |
+| `PUT` | `/api/menu/:id` | Bearer Token | Update a menu item |
+| `DELETE` | `/api/menu/:id` | Bearer Token | Delete a menu item |
 
-```json
-{ "address": "221B Spice Street, New Delhi" }
-```
+**Supported Menu Query Filters:**
 
-Server calculates totals. First order: ₹50 off. Subtotal ₹499+: free delivery.
-
-### Restaurant
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/restaurants` | Create restaurant |
-| GET | `/api/restaurants` | List restaurants |
-| GET | `/api/restaurants/:id` | Get one restaurant |
-| PUT | `/api/restaurants/:id` | Update restaurant |
-| DELETE | `/api/restaurants/:id` | Delete restaurant |
-
-### Menu
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | `/api/menu` | Create menu item |
-| GET | `/api/menu` | List / filter menu items |
-| GET | `/api/menu/:id` | Get one menu item |
-| PUT | `/api/menu/:id` | Update menu item |
-| DELETE | `/api/menu/:id` | Delete menu item |
-| GET | `/api/menu/restaurant/:restaurantId` | Menu for one restaurant |
-
-### Filtering (backend MongoDB queries)
-
-```
+```text
 GET /api/menu?foodType=veg
 GET /api/menu?foodType=non-veg
 GET /api/menu?cuisine=Indian
@@ -144,154 +172,23 @@ GET /api/menu?restaurantId=<mongoId>
 
 ### Cart
 
-Cart totals (item subtotals, delivery fee ₹40, grand total) are calculated **on the server**. Do not send a total from the client.
+All cart routes require `Authorization: Bearer <token>`. Totals (`subtotal`, `deliveryFee`, `total`) are calculated on the server.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | `/api/cart/:userId` | Get cart (creates empty cart if needed) |
-| POST | `/api/cart/:userId` | Add item (increases qty if already in cart) |
-| PUT | `/api/cart/:userId/:itemId` | Update quantity / increase / decrease |
-| DELETE | `/api/cart/:userId/:itemId` | Remove one item |
-| DELETE | `/api/cart/:userId` | Clear cart |
+| `GET` | `/api/cart/:userId` | Get user cart (creates empty cart if missing) |
+| `POST` | `/api/cart/:userId` | Add item (`menuItemId`, `quantity`) |
+| `PUT` | `/api/cart/:userId/:itemId` | Set `quantity` or send `action`: `"increase"` / `"decrease"` |
+| `DELETE` | `/api/cart/:userId/:itemId` | Remove a single item from cart |
+| `DELETE` | `/api/cart/:userId` | Clear all items in cart |
 
-`:itemId` can be the cart line `_id` or the `menuItemId`.
+### Orders
 
----
+All order routes require `Authorization: Bearer <token>`.
 
-## Example request bodies (Postman)
-
-### POST `/api/restaurants`
-
-```json
-{
-  "name": "Spice Route",
-  "image": "https://example.com/spice.jpg",
-  "description": "North Indian classics",
-  "cuisine": "Indian",
-  "rating": 4.6,
-  "deliveryTime": "30-35 min",
-  "address": "Khan Market, New Delhi",
-  "isOpen": true,
-  "startingPrice": 150
-}
-```
-
-### PUT `/api/restaurants/:id`
-
-```json
-{
-  "rating": 4.8,
-  "isOpen": false
-}
-```
-
-### POST `/api/menu`
-
-```json
-{
-  "restaurantId": "PASTE_RESTAURANT_ID",
-  "name": "Margherita Pizza",
-  "image": "https://example.com/pizza.jpg",
-  "description": "Wood-fired pizza with mozzarella and basil",
-  "price": 350,
-  "category": "Pizza",
-  "cuisine": "Italian",
-  "foodType": "veg",
-  "rating": 4.7,
-  "isAvailable": true,
-  "prepTime": "22 min",
-  "ingredients": ["Pizza Dough", "Mozzarella", "Tomato", "Basil"]
-}
-```
-
-### PUT `/api/menu/:id`
-
-```json
-{
-  "price": 370,
-  "isAvailable": true
-}
-```
-
-### POST `/api/cart/:userId`
-
-Example URL: `POST http://localhost:5000/api/cart/guest-user-1`
-
-```json
-{
-  "menuItemId": "PASTE_MENU_ITEM_ID",
-  "quantity": 2
-}
-```
-
-### PUT `/api/cart/:userId/:itemId`
-
-Set quantity:
-
-```json
-{
-  "quantity": 3
-}
-```
-
-Increase / decrease:
-
-```json
-{
-  "action": "increase"
-}
-```
-
-```json
-{
-  "action": "decrease"
-}
-```
-
-Quantity `0` removes the item.
-
----
-
-## Example responses
-
-Success:
-
-```json
-{
-  "success": true,
-  "data": []
-}
-```
-
-Created:
-
-```json
-{
-  "success": true,
-  "data": { "_id": "...", "name": "Spice Route" }
-}
-```
-
-Error:
-
-```json
-{
-  "success": false,
-  "message": "Restaurant not found"
-}
-```
-
-HTTP codes: `200` success, `201` created, `400` bad request / invalid id / invalid quantity, `404` not found / unknown route, `500` server error.
-
----
-
-## Postman tips
-
-1. Create a collection **QuickBite**.
-2. Set collection variable `baseUrl` = `http://localhost:5000`.
-3. `GET {{baseUrl}}/api/restaurants` — copy an `_id`.
-4. `GET {{baseUrl}}/api/menu?foodType=veg` — copy a menu `_id`.
-5. `POST {{baseUrl}}/api/cart/demo-user` with that `menuItemId`.
-6. `GET {{baseUrl}}/api/cart/demo-user` — check `subtotal`, `deliveryFee`, and `total`.
-
-Example: Pizza ₹250 × 2 = ₹500, Burger ₹120 × 1 = ₹120, items subtotal ₹620, delivery ₹40, total ₹660.
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `POST` | `/api/orders` | Place an order from the signed-in user's cart (`{ "address": "..." }`) |
+| `GET` | `/api/orders/user/:userId` | Get order history for a user |
+| `GET` | `/api/orders/user/:userId/current` | Get active order (`placed`, `preparing`, `out-for-delivery`) |
+| `GET` | `/api/orders/:id` | Get a single order by ID |
